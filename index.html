@@ -777,8 +777,8 @@ const CONTACT = 'studypartnerforkids@gmail.com';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 (function handlePaid(){
   const p=new URLSearchParams(location.search);
-  if(p.get('paid')==='1'){ls('app_unlocked_'+APP_ID,'1');history.replaceState(null,'',location.pathname);window.__justPaid=true}
-  if(p.get('paid')==='sho'){ls('bundle_sho_unlocked_v1','1');history.replaceState(null,'',location.pathname);window.__justPaid='set'}
+  if(false/*旧URLでの購入済み化は廃止（購入完了ページで確認）*/){ls('app_unlocked_'+APP_ID,'1');history.replaceState(null,'',location.pathname);window.__justPaid=true}
+  if(false/*旧URLでの購入済み化は廃止（購入完了ページで確認）*/){ls('bundle_sho_unlocked_v1','1');history.replaceState(null,'',location.pathname);window.__justPaid='set'}
 })();
 function isUnlocked(){return ls('app_unlocked_'+APP_ID)==='1'||ls('bundle_sho_unlocked_v1')==='1'}
 function trialStart(){
