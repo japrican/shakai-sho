@@ -7,6 +7,37 @@ if(!L.getItem('bundle_sho_unlocked_v1')&&n(['sansu','kokugo-sho','kanji','rika-s
 if(L.getItem('bundle_unlocked_v1')!=='true'&&n(['math','english','science','kokugo','shakai','history'],'true')>=4){L.setItem('bundle_unlocked_v1','true');window.__autoSet='chu'}}catch(e){}})();</script>
 
 <meta charset="UTF-8">
+<script>/* 学びのミカタ：きょうだい切りかえ（進み具合を子どもごとに保存）
+   ・1人目は今までと同じ保存場所を使うので、これまでの記録はそのまま
+   ・2人目以降は保存名のうしろに「@p2」などをつけて、別々に保存
+   ・購入・体験の情報は家族で共通 */
+(function(){
+ var PL='mikata_kids_v1',CU='mikata_cur_v1';
+ var RX=/^(sansu|kokugo-sho|kanji|eigo|shakai-sho|rika-sho|math|english|science|kokugo|shakai|history|kids|mikata_map)_/;
+ var S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;
+ function raw(k){try{return g.call(localStorage,k)}catch(e){return null}}
+ function cur(){var c=raw(CU);return c&&c!=='p1'?c:'p1'}
+ function map(k){k=String(k);var c=cur();if(c==='p1'||!RX.test(k)||/_sound$/.test(k))return k;return k+'@'+c}
+ S.getItem=function(k){return g.call(this,this===localStorage?map(k):k)};
+ S.setItem=function(k,v){return s.call(this,this===localStorage?map(k):k,v)};
+ S.removeItem=function(k){return r.call(this,this===localStorage?map(k):k)};
+ var COLORS=['#58cc02','#1cb0f6','#ff9600','#ce82ff','#ff4b4b'];
+ window.MKF={
+  list:function(){var l=null;try{l=JSON.parse(raw(PL))}catch(e){}if(!l||!l.length)l=[{id:'p1',name:'',c:COLORS[0]}];return l},
+  save:function(l){try{s.call(localStorage,PL,JSON.stringify(l))}catch(e){}},
+  cur:cur,
+  me:function(){var c=cur(),l=this.list();for(var i=0;i<l.length;i++)if(l[i].id===c)return l[i];return l[0]},
+  use:function(id){try{s.call(localStorage,CU,id)}catch(e){}location.reload()},
+  add:function(name){var l=this.list(),n=1;l.forEach(function(p){var m=+String(p.id).slice(1);if(m>=n)n=m+1});
+   var p={id:'p'+n,name:name,c:COLORS[(l.length)%COLORS.length]};l.push(p);this.save(l);return p},
+  rename:function(id,name){var l=this.list();l.forEach(function(p){if(p.id===id)p.name=name});this.save(l)},
+  remove:function(id){if(id==='p1')return;var l=this.list().filter(function(p){return p.id!==id});this.save(l);
+   try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.slice(-(id.length+1))==='@'+id)r.call(localStorage,k)}}catch(e){}
+   if(cur()===id){try{s.call(localStorage,CU,'p1')}catch(e){}}},
+  raw:raw,COLORS:COLORS
+ };
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>しゃかいバトル｜学びのミカタ</title>
 <meta name="description" content="先生とのチャットで「わかった！」、モンスターバトルで「できた！」。小学3〜6年生の社会アプリ。">
@@ -1296,5 +1327,101 @@ document.getElementById('inappCp').onclick=function(){var b=this,l=location.href
 <script>/* アクセス解析：購入ボタンのクリックと購入完了を記録（個人は特定しない） */
 window.gcEv=function(p,t,n){n=n||0;if(window.goatcounter&&window.goatcounter.count){try{window.goatcounter.count({path:p,title:t||p,event:true})}catch(e){}}else if(n<20)setTimeout(function(){gcEv(p,t,n+1)},300)};
 document.addEventListener('click',function(e){var el=e.target.closest&&e.target.closest('a[href*="buy.stripe.com"],button[onclick*="goBuy"],a[data-buy]');if(!el)return;var app=location.pathname.split('/')[1]||'top',set=/goBuySet/.test(el.getAttribute('onclick')||'')||/セット/.test(el.textContent||'');gcEv('buy-click/'+app+(set?'/set':'/single'),'購入ボタン '+app+(set?' セット':' 単品'))},true);</script>
+<script>/* 学びのミカタ：つづきから／きょうだい切りかえ／学習のきろく */
+(function(){
+ var APP='shakai-sho',FAM='sho',SUBJ='社会';
+ var LOGK=APP+'_log_v1',LASTK=APP+'_last_v1';
+ function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+ function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function today(){var d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function log(unit,ok,grade){var L=get(LOGK)||[];L.push([today(),String(unit).slice(0,40),ok?1:0,grade||'']);if(L.length>3000)L=L.slice(-3000);put(LOGK,L)}
+ function setLast(o){o.d=today();put(LASTK,o)}
+
+ /* ---- 答えの記録と「前回」の記録（元の関数を包む） ---- */
+ function wrap(name,before,after){var f=window[name];if(typeof f!=='function')return;
+  window[name]=function(){var ctx=before?before.apply(this,arguments):null;var r=f.apply(this,arguments);if(after)try{after(ctx,arguments)}catch(e){}return r}}
+ try{
+ if(FAM==='sho'){
+  wrap('answer',function(btn){try{if(typeof B!=='undefined'&&B&&!B.busy&&B.p)log(B.u.t,(btn.dataset.v!==undefined?btn.dataset.v:String(B.p.o[+btn.dataset.i]))===String(B.p.a),B.u.g+'年')}catch(e){}});
+  wrap('openLesson',null,function(c,a){try{var u=UNITS[a[0]];if(u&&typeof cur!=='undefined'&&cur&&cur.u===u)setLast({id:u.id,t:u.t,g:u.g})}catch(e){}});
+ }else if(FAM==='chu'){
+  wrap('check',function(){try{return Q&&Q.state==='pick'&&Q.sel!==null?{u:Q.cur.u,ok:Q.cur.opts[Q.sel]===Q.cur.q[1]}:null}catch(e){return null}},
+   function(c){if(c)log(c.u.t,c.ok,typeof gName==='function'?gName(c.u.g):'')});
+  wrap('openUnit',null,function(c,a){try{var u=UNITS[a[0]];if(u&&typeof U!=='undefined'&&U===u)setLast({i:u.i,t:u.t,g:typeof gName==='function'?gName(u.g):''})}catch(e){}});
+ }else if(FAM==='kids'){
+  wrap('tap',function(i){try{if(Q&&!Q.lock&&!Q.tries)log(S.n,!!Q.opts[i].ok,'')}catch(e){}});
+  wrap('openStage',null,function(c,a){try{if(typeof S!=='undefined'&&S)setLast({id:S.id,t:S.n})}catch(e){}});
+ }
+ }catch(e){}
+
+ /* ---- 見た目 ---- */
+ var css='.mkf{display:flex;flex-direction:column;gap:8px;margin:8px 0 6px}'+
+ '.mkf-row{display:flex;gap:8px;align-items:center}'+
+ '.mkf-me{display:inline-flex;align-items:center;gap:7px;border:2px solid #e5e5e5;border-bottom-width:4px;border-radius:14px;padding:6px 12px;background:#fff;font:inherit;font-size:14px;font-weight:700;color:#3c3c3c;cursor:pointer}'+
+ '.mkf-me i{width:12px;height:12px;border-radius:50%;display:inline-block}'+
+ '.mkf-me small{color:#8a8a8a;font-weight:600;font-size:12px}'+
+ '.mkf-cont{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:2px solid #e5e5e5;border-bottom-width:4px;border-radius:16px;padding:10px 12px;background:#fff;font:inherit;color:#3c3c3c;cursor:pointer}'+
+ '.mkf-cont .pl{width:38px;height:38px;border-radius:12px;background:#1cb0f6;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}'+
+ '.mkf-cont small{display:block;font-size:12px;color:#8a8a8a;font-weight:700}.mkf-cont b{display:block;font-size:15px;line-height:1.35}'+
+ '.mkf-me:active,.mkf-cont:active{transform:translateY(2px)}'+
+ '.mkf-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:flex-end;justify-content:center}'+
+ '.mkf-sh{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:86vh;overflow:auto;font-family:"BIZ UDPGothic","Hiragino Sans",sans-serif;color:#3c3c3c}'+
+ '.mkf-sh h3{font-size:18px;margin:0 0 4px}.mkf-sh p{font-size:13px;color:#777;margin:0 0 12px;line-height:1.6}'+
+ '.mkf-p{display:flex;align-items:center;gap:10px;border:2px solid #e5e5e5;border-radius:14px;padding:10px 12px;margin-bottom:8px}'+
+ '.mkf-p.on{border-color:#1cb0f6;background:#ddf4ff}'+
+ '.mkf-p i{width:16px;height:16px;border-radius:50%;flex-shrink:0}'+
+ '.mkf-p input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:#3c3c3c;padding:4px 0;border-bottom:1px dashed #ccc}'+
+ '.mkf-p button{border:0;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}'+
+ '.mkf-use{background:#1cb0f6;color:#fff}.mkf-del{background:#f1f1f1;color:#999}'+
+ '.mkf-btn{display:block;width:100%;border:2px solid #e5e5e5;border-bottom-width:4px;border-radius:14px;padding:12px;margin-top:8px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#1899d6;text-align:center;text-decoration:none;cursor:pointer;box-sizing:border-box}'+
+ '.mkf-btn.pri{background:#58cc02;border-color:#58a700;color:#fff}';
+ var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+
+ var IC_PLAY='<svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+ function label(p,i){return p.name||((i||0)+1)+'人目'}
+ function render(){
+  var home=document.getElementById('sHome');if(!home)return;
+  var box=document.getElementById('mkf');
+  if(!box){box=document.createElement('div');box.id='mkf';box.className='mkf';var first=home.firstElementChild;
+   if(first&&first.nextSibling)home.insertBefore(box,first.nextSibling);else home.appendChild(box)}
+  var l=MKF.list(),me=MKF.me(),idx=0;l.forEach(function(p,i){if(p.id===me.id)idx=i});
+  var h='<div class="mkf-row"><button class="mkf-me" onclick="MKFopen()"><i style="background:'+me.c+'"></i>'+esc(label(me,idx))+' <small>'+(me.name?'きりかえ':'なまえ・きょうだい')+'</small></button></div>';
+  var last=get(LASTK);
+  if(last&&last.t&&today()-(last.d||0)<=30){
+   var sub=FAM==='sho'?(last.g+'ねんせい・'):FAM==='chu'&&last.g?(last.g+'・'):'';
+   h+='<button class="mkf-cont" onclick="MKFcont()"><span class="pl">'+IC_PLAY+'</span><span><small>'+(FAM==='chu'?'前回のつづき':'つづきから')+'</small><b>'+esc(sub+last.t)+'</b></span></button>';
+  }
+  box.innerHTML=h;
+ }
+ window.MKFcont=function(){var last=get(LASTK);if(!last)return;
+  if(FAM==='sho'&&typeof openLesson==='function')openLesson(last.id);
+  else if(FAM==='chu'&&typeof openUnit==='function')openUnit(last.i);
+  else if(FAM==='kids'&&typeof openStage==='function')openStage(last.id)};
+ window.MKFopen=function(){
+  var l=MKF.list(),c=MKF.cur();
+  var ov=document.createElement('div');ov.className='mkf-ov';ov.id='mkfOv';
+  ov.onclick=function(e){if(e.target===ov)ov.remove()};
+  var rows=l.map(function(p,i){return '<div class="mkf-p '+(p.id===c?'on':'')+'"><i style="background:'+p.c+'"></i>'+
+   '<input value="'+esc(p.name)+'" placeholder="'+(i+1)+'人目のなまえ" maxlength="10" onchange="MKF.rename(\''+p.id+'\',this.value.trim())">'+
+   (p.id===c?'<span style="font-size:12px;color:#1899d6;font-weight:700">つかっている</span>':'<button class="mkf-use" onclick="MKF.use(\''+p.id+'\')">つかう</button>')+
+   (p.id!=='p1'?'<button class="mkf-del" onclick="MKFdel(\''+p.id+'\')">けす</button>':'')+'</div>'}).join('');
+  ov.innerHTML='<div class="mkf-sh"><h3>だれが つかう？</h3><p>きょうだいで使うときは、子どもごとに分けると、進み具合やきろくが別々に残ります。なまえをタップすると変えられます。</p>'+rows+
+   (l.length<5?'<button class="mkf-btn" onclick="MKFadd()">＋ 子どもを ついか</button>':'')+
+   '<a class="mkf-btn" href="https://manabino-mikata.com/portal/report.html">おうちの方へ：学習のきろくを見る</a>'+
+   '<button class="mkf-btn pri" onclick="MKFdone()">とじる</button></div>';
+  document.body.appendChild(ov)};
+ window.MKFdone=function(){var o=document.getElementById('mkfOv');if(o){o.querySelectorAll('input').forEach(function(x){x.blur()});o.remove()}render()};
+ window.MKFadd=function(){var n=window.prompt('子どものなまえ（ニックネームでOK）','');if(n===null)return;n=n.trim().slice(0,10);
+  var p=MKF.add(n);if(window.confirm((n||'あたらしい子')+' に切りかえますか？'))MKF.use(p.id);else{MKFdone();MKFopen()}};
+ window.MKFdel=function(id){var p=MKF.list().filter(function(x){return x.id===id})[0];
+  if(!window.confirm((p&&p.name||'この子')+' の進み具合と記録を、この端末からけします。もとにもどせません。よろしいですか？'))return;
+  var wasCur=MKF.cur()===id;MKF.remove(id);if(wasCur)location.reload();else{MKFdone();MKFopen()}};
+
+ wrap('renderHome',null,function(){render()});
+ if(document.readyState!=='loading')render();else document.addEventListener('DOMContentLoaded',render);
+ setTimeout(render,300);
+})();
+</script>
 </body>
 </html>
