@@ -402,6 +402,8 @@ body.navon .bnav{display:flex}
 .listen .spk{width:76px;height:76px;font-size:34px}
 .listen span{font-size:15px;color:var(--gray)}
 .q .qm.kanji{font-size:44px;letter-spacing:.06em}
+.fb .why{background:rgba(255,255,255,.75);border-radius:12px;padding:6px 10px;margin:6px 0;line-height:1.55;font-weight:500;text-align:left}
+.fb .whyh{display:block;font-size:12px;font-weight:800;opacity:.7;margin-bottom:1px}
 </style>
 </head>
 <body>
@@ -523,6 +525,27 @@ body.navon .bnav{display:flex}
   </div>
 </div>
 
+<script>
+/* まちがえた理由（小学生）エンジン */
+var XS=window.XS||{};
+function whyOf(B,mine){
+ try{
+ const u=B.u,p=B.p;mine=String(mine);const st=s=>String(s).replace(/<[^>]*>/g,'');
+ if(p.w&&p.w[mine]!=null)return p.w[mine];
+ if(typeof SX!=='undefined'&&SX[u.id]){const r=SX[u.id](p,mine);if(r)return r}
+ const t=XS[u.t];
+ if(t){const qk='@'+st(p.q);if(t[qk]&&t[qk][mine]!=null)return t[qk][mine];if(t[mine]!=null)return t[mine]}
+ const its=u.items||[];
+ if(u.type==='read'){const h=its.find(i=>String(i[1])===mine);if(h)return `「${mine}」は「${h[0]}」の 読み方だよ。`}
+ if(u.type==='write'){const h=its.find(i=>String(i[0])===mine);if(h)return `「${mine}」は「${h[1]}」と 読む 漢字だよ。`;return `「${mine}」は 形や 読みが にている べつの 漢字だよ。`}
+ if(u.type==='en'){let h=its.find(i=>String(i[1])===mine);if(h)return `「${mine}」は 英語で ${h[0]} だよ。`;h=its.find(i=>String(i[0])===mine);if(h)return `${mine} は「${h[1]}」という 意味だよ。`}
+ if(u.type==='qa'||!u.type){const h=its.find(i=>String(i[1])===mine);if(h)return h[3]?h[3]:`「${mine}」は「${st(h[0])}」の こたえだよ。`}
+ }catch(e){}
+ return '';
+}
+function whyBox(B,btn){const mine=(btn.dataset.v!==undefined?btn.dataset.v:String(B.p.o[+btn.dataset.i]));const w=whyOf(B,mine);
+ return w?`<div class="why"><span class="whyh">えらんだ「${fmt(mine)}」</span>${fmt(w)}</div>`:'<br>'}
+</script>
 <script>
 /* ===================== 設定 ===================== */
 const APP_ID = 'shakai-sho';
@@ -1210,7 +1233,7 @@ function answer(btn){
   }else{
     beep('ng');btn.classList.add('ng');B.miss++;B.lives--;m.classList.remove('atk');void m.offsetWidth;m.classList.add('atk');drawStatus();
     fb.className='fb bad show';
-    fb.innerHTML=`<b>おしい！ こたえは ${fmt(B.p.a)}</b><br>${fmt(B.p.x)}<button class="next" onclick="${B.lives<=0?'lose()':'nextQ()'}">${B.lives<=0?'けっかを見る':'つぎの もんだい ▶'}</button>`;
+    fb.innerHTML=`<b>おしい！ こたえは ${fmt(B.p.a)}</b>${whyBox(B,btn)}${fmt(B.p.x)}<button class="next" onclick="${B.lives<=0?'lose()':'nextQ()'}">${B.lives<=0?'けっかを見る':'つぎの もんだい ▶'}</button>`;
     fb.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
 }
