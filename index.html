@@ -1669,10 +1669,14 @@ UNITS.forEach(function(u){var e=E[u.t];if(!e||!u.items)return;for(var k in e){va
 <script>/* ===== きょうの日付・天気・勉強何日目（学びのミカタ共通） ===== */
 (function(){
 var KANA=window.__dbKana===true;
-var PREF=[["北海道",43.06,141.35],["青森",40.82,140.74],["岩手",39.70,141.15],["宮城",38.27,140.87],["秋田",39.72,140.10],["山形",38.24,140.36],["福島",37.75,140.47],["茨城",36.34,140.45],["栃木",36.57,139.88],["群馬",36.39,139.06],["埼玉",35.86,139.65],["千葉",35.61,140.12],["東京",35.69,139.69],["神奈川",35.45,139.64],["新潟",37.90,139.02],["富山",36.70,137.21],["石川",36.59,136.63],["福井",36.07,136.22],["山梨",35.66,138.57],["長野",36.65,138.18],["岐阜",35.39,136.72],["静岡",34.98,138.38],["愛知",35.18,136.91],["三重",34.73,136.51],["滋賀",35.00,135.87],["京都",35.02,135.76],["大阪",34.69,135.52],["兵庫",34.69,135.18],["奈良",34.69,135.83],["和歌山",34.23,135.17],["鳥取",35.50,134.24],["島根",35.47,133.05],["岡山",34.66,133.93],["広島",34.40,132.46],["山口",34.19,131.47],["徳島",34.07,134.56],["香川",34.34,134.04],["愛媛",33.84,132.77],["高知",33.56,133.53],["福岡",33.61,130.42],["佐賀",33.25,130.30],["長崎",32.74,129.87],["熊本",32.79,130.74],["大分",33.24,131.61],["宮崎",31.91,131.42],["鹿児島",31.56,130.56],["沖縄",26.21,127.68]];
-var WX=function(c){ /* Open-Meteo weather_code */
- if(c===0)return["☀️",KANA?"はれ":"晴れ"];if(c<=2)return["🌤️",KANA?"はれ ときどき くもり":"晴れ時々くもり"];if(c===3)return["☁️","くもり"];
- if(c<=49)return["🌫️","きり"];if(c<=57)return["🌦️",KANA?"こさめ":"小雨"];if(c<=67)return["🌧️","あめ"];if(c<=77)return["❄️","ゆき"];if(c<=82)return["🌧️",KANA?"にわかあめ":"にわか雨"];if(c<=86)return["🌨️","ゆき"];return["⛈️",KANA?"かみなり":"雷"]};
+var PREF=[["北海道","016000"],["青森","020000"],["岩手","030000"],["宮城","040000"],["秋田","050000"],["山形","060000"],["福島","070000"],["茨城","080000"],["栃木","090000"],["群馬","100000"],["埼玉","110000"],["千葉","120000"],["東京","130000"],["神奈川","140000"],["新潟","150000"],["富山","160000"],["石川","170000"],["福井","180000"],["山梨","190000"],["長野","200000"],["岐阜","210000"],["静岡","220000"],["愛知","230000"],["三重","240000"],["滋賀","250000"],["京都","260000"],["大阪","270000"],["兵庫","280000"],["奈良","290000"],["和歌山","300000"],["鳥取","310000"],["島根","320000"],["岡山","330000"],["広島","340000"],["山口","350000"],["徳島","360000"],["香川","370000"],["愛媛","380000"],["高知","390000"],["福岡","400000"],["佐賀","410000"],["長崎","420000"],["熊本","430000"],["大分","440000"],["宮崎","450000"],["鹿児島","460100"],["沖縄","471000"]]; /* 気象庁 予報区コード */
+var WX=function(c){ /* 気象庁 天気コード（100番台=晴れ 200=くもり 300=雨 400=雪） */
+ c=parseInt(c,10)||0;var h=Math.floor(c/100),r=c%100;
+ if(h===1){if(c===100)return["☀️",KANA?"はれ":"晴れ"];if(r<=1||(r>=10&&r<=11)||(r>=30&&r<=31))return["🌤️",KANA?"はれ ときどき くもり":"晴れ時々くもり"];if((r>=4&&r<=9)||(r>=15&&r<=17)||r===25||(r>=60&&r<=71))return["🌨️",KANA?"はれ ときどき ゆき":"晴れ時々雪"];return["🌦️",KANA?"はれ ときどき あめ":"晴れ時々雨"]}
+ if(h===2){if(c===200)return["☁️","くもり"];if(r===1||(r>=10&&r<=11)||(r>=20&&r<=23))return["⛅",KANA?"くもり ときどき はれ":"くもり時々晴れ"];if((r>=4&&r<=9)||(r>=15&&r<=17)||r===25||(r>=28&&r<=30)||(r>=50&&r<=71))return["🌨️",KANA?"くもり ときどき ゆき":"くもり時々雪"];return["🌧️",KANA?"くもり ときどき あめ":"くもり時々雨"]}
+ if(h===3){if(r===50)return["⛈️",KANA?"あめ、かみなり":"雨、雷"];if(r===40||r===60||r===61||(r>=70&&r<=71))return["🌨️",KANA?"あめ か ゆき":"雨か雪"];return["🌧️","あめ"]}
+ if(h===4){if(r===50)return["⛈️",KANA?"ゆき、かみなり":"雪、雷"];return["❄️","ゆき"]}
+ return["🌡️",KANA?"てんき":"天気"]};
 function g(k){try{return localStorage.getItem(k)}catch(e){return null}}function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function dkey(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
 function days(){try{return JSON.parse(g('mm_days_v1')||'[]')}catch(e){return[]}}
@@ -1687,20 +1691,25 @@ function render(){
  var p=g('mm_pref_v1'),wx='';
  if(!p){wx='<button type="button" class="mm-db-btn" id="mmPrefBtn">'+(KANA?'てんき を みる':'天気を見る')+'</button>'}
  else{var c=null;try{c=JSON.parse(g('mm_wx_v1')||'null')}catch(e){}
-  if(c&&c.p===p&&Date.now()-c.t<36e5){var w=WX(c.code);wx='<span class="mm-db-wx" id="mmPrefBtn" title="ちいきを かえる">'+w[0]+' '+esc(p)+' '+w[1]+' '+Math.round(c.temp)+'℃</span>'}
+  if(c&&c.p===p&&Date.now()-c.t<36e5){var w=WX(c.code);wx='<span class="mm-db-wx" id="mmPrefBtn" title="ちいきを かえる">'+w[0]+' '+esc(p)+' '+w[1]+(c.temp===null||c.temp===undefined?'':' '+(KANA?'さいこう ':'最高 ')+Math.round(c.temp)+'℃')+'</span>'}
   else{wx='<span class="mm-db-wx" id="mmPrefBtn">'+esc(p)+' …</span>';fetchWx(p)}}
  el.innerHTML='<span class="mm-db-date">'+date+'</span>'+wx+'<span class="mm-db-day'+(todayDone?' on':'')+'">🔥 '+dayTxt+'</span>';
  var b=document.getElementById('mmPrefBtn');if(b)b.onclick=pick;
 }
 function fetchWx(p){var r=null;for(var i=0;i<PREF.length;i++)if(PREF[i][0]===p)r=PREF[i];if(!r||!navigator.onLine)return;
  if(window.__mmWxBusy)return;window.__mmWxBusy=1;
- fetch('https://api.open-meteo.com/v1/forecast?latitude='+r[1]+'&longitude='+r[2]+'&current=temperature_2m,weather_code&timezone=Asia%2FTokyo')
- .then(function(x){return x.json()}).then(function(j){s('mm_wx_v1',JSON.stringify({p:p,t:Date.now(),temp:j.current.temperature_2m,code:j.current.weather_code}));window.__mmWxBusy=0;render()})
+ /* 出典：気象庁（https://www.jma.go.jp/） 府県予報区の今日の天気と最高気温 */
+ fetch('https://www.jma.go.jp/bosai/forecast/data/forecast/'+r[1]+'.json')
+ .then(function(x){return x.json()}).then(function(j){var ts=j[0].timeSeries,a=ts[0].areas[0],code=a.weatherCodes[0],temp=null,td=dkey();
+  for(var k=0;k<ts.length;k++){var s0=ts[k];if(!s0.areas[0].temps)continue;var tt=s0.areas[0].temps,df=s0.timeDefines;var mx=null;
+   for(var m=0;m<tt.length;m++){var dd=new Date(df[m]);if(dkey(dd)===td&&tt[m]!==''){var v=parseFloat(tt[m]);if(mx===null||v>mx)mx=v}}
+   if(mx!==null){temp=mx;break}}
+  s('mm_wx_v1',JSON.stringify({p:p,t:Date.now(),temp:temp,code:code}));window.__mmWxBusy=0;render()})
  .catch(function(){window.__mmWxBusy=0;var el=document.getElementById('mmPrefBtn');if(el)el.textContent=p+'（てんきが とれません）'})}
 function pick(){var ov=document.createElement('div');ov.className='mm-db-ov';var cur=g('mm_pref_v1')||'';
  var h='<div class="mm-db-sh"><h3>'+(KANA?'どこの てんき を みる？':'どこの天気を見る？')+'</h3><div class="mm-db-grid">';
  for(var i=0;i<PREF.length;i++)h+='<button type="button" data-p="'+PREF[i][0]+'"'+(PREF[i][0]===cur?' class="on"':'')+'>'+PREF[i][0]+'</button>';
- h+='</div><button type="button" class="mm-db-close">とじる</button></div>';ov.innerHTML=h;document.body.appendChild(ov);
+ h+='</div><div class="mm-db-src">天気：気象庁ホームページのデータを使用</div><button type="button" class="mm-db-close">とじる</button></div>';ov.innerHTML=h;document.body.appendChild(ov);
  ov.addEventListener('click',function(e){var t=e.target;if(t.dataset&&t.dataset.p){s('mm_pref_v1',t.dataset.p);s('mm_wx_v1','null');ov.remove();render();return}if(t===ov||t.className==='mm-db-close')ov.remove()})}
 function mount(){if(document.getElementById('mmDaybar'))return render();
  var host=document.querySelector('#sHome .hero')||document.querySelector('#sHome .top')||document.querySelector('#mmDaybarHost');if(!host)return;
@@ -1722,6 +1731,7 @@ window.addEventListener('load',function(){
 .mm-db-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mm-db-grid button{appearance:none;-webkit-appearance:none;border:1.5px solid #e5e5e5;background:#fff;font:inherit;font-weight:700;font-size:14px;color:#3c3c3c;border-radius:12px;padding:10px 4px;cursor:pointer}
 .mm-db-grid button.on{background:#e9fbd9;border-color:#58cc02}
+.mm-db-src{font-size:11px;color:#888;text-align:center;margin-top:10px}
 .mm-db-close{appearance:none;-webkit-appearance:none;border:0;background:#f0f0f0;font:inherit;font-weight:800;border-radius:12px;padding:12px;width:100%;margin-top:14px;cursor:pointer}
 </style>
 <style>
