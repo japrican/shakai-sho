@@ -1696,7 +1696,7 @@ function render(){
  el.innerHTML='<span class="mm-db-date">'+date+'</span>'+wx+'<span class="mm-db-day'+(todayDone?' on':'')+'">🔥 '+dayTxt+'</span>';
  var b=document.getElementById('mmPrefBtn');if(b)b.onclick=pick;
 }
-function fetchWx(p){var r=null;for(var i=0;i<PREF.length;i++)if(PREF[i][0]===p)r=PREF[i];if(!r||!navigator.onLine)return;
+function fetchWx(p){var r=null;for(var i=0;i<PREF.length;i++)if(PREF[i][0]===p)r=PREF[i];if(!r)return;
  if(window.__mmWxBusy)return;window.__mmWxBusy=1;
  /* 出典：気象庁（https://www.jma.go.jp/） 府県予報区の今日の天気と最高気温 */
  fetch('https://www.jma.go.jp/bosai/forecast/data/forecast/'+r[1]+'.json')
